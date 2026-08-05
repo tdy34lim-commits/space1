@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import plotly.express as px
@@ -57,7 +58,9 @@ def load_geojson(path: Path) -> tuple[dict, str, str, str]:
 
 
 def is_mokdong(feature: dict, name_key: str) -> bool:
-    return "목동" in str(feature.get("properties", {}).get(name_key, ""))
+    """목1동, 목2동 등 양천구 목동 행정동만 판별한다."""
+    dong_name = str(feature.get("properties", {}).get(name_key, ""))
+    return bool(re.fullmatch(r"목\d+동", dong_name))
 
 
 def main() -> None:
@@ -76,14 +79,14 @@ def main() -> None:
         st.error(f"데이터를 불러올 수 없습니다: {error}")
         return
 
-    only_mokdong = st.toggle("목동만 보기", value=False)
+    only_mokdong = st.toggle("목동만 보이기", value=False)
     visible_features = geojson["features"]
     if only_mokdong:
         visible_features = [
             feature for feature in geojson["features"] if is_mokdong(feature, name_key)
         ]
         if not visible_features:
-            st.warning("이 데이터에서 '목동' 행정동을 찾지 못했습니다.")
+            st.warning("이 데이터에서 목1동, 목2동 등의 행정동을 찾지 못했습니다.")
             return
 
     visible_geojson = {**geojson, "features": visible_features}
